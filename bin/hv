@@ -53,8 +53,8 @@ if [ "$1" = baseline ]; then
       if [ "$s" = all ]; then "$0" "$wt" game test > "$dir/$s.log.tmp" 2>&1; else "$0" "$wt" game test "$s" > "$dir/$s.log.tmp" 2>&1; fi
       rc=$?
       mv -f "$dir/$s.log.tmp" "$dir/$s.log"
-      # 124/137/143 = timeout or killed, 2/3 = hv usage or pre-flight: not a result, so not cached.
-      case $rc in 2|3|124|137|143) echo "hv: baseline $s did not finish (exit $rc); not cached" >&2 ;; *) echo "$rc" > "$dir/$s.rc" ;; esac
+      # 124/137/143 = timeout or killed, 2/3/4 = hv usage, pre-flight or native-pin refusal: not a result, so not cached.
+      case $rc in 2|3|4|124|137|143) echo "hv: baseline $s did not finish (exit $rc); not cached" >&2 ;; *) echo "$rc" > "$dir/$s.rc" ;; esac
     done
   fi
   bad=0
@@ -145,7 +145,9 @@ hv_native_check() {
     have=$(cut -d' ' -f1 "$d/$lib/.natives-linux-x86_64" 2>/dev/null) || have=""
     [ -z "$have" ] && continue   # no stamp: built here or tracked in git (gs-net), not fetched
     case "$d" in
-      /home/gamedev/godot/*|/home/gamedev/projects/godot/*)
+      /home/gamedev/godot/*|/home/gamedev/projects/godot/*|/home/gamedev/.cache/gs-natives/*)
+        # A link into the per-tag cache for ANOTHER tag (a reused checkout such as ~/wt/<repo>-baseline after a pin bump,
+        # or a worktree whose links were copied from a checkout on the old pin) is relinked like a shared-checkout link.
         if [ ! -e "addons/$addon" ] || [ -L "addons/$addon" ]; then
           if ! t=$("$HV_NATIVES_PIN" "$repo" "$tag" "$addon" "$lib"); then
             echo "hv: REFUSED ******** could not build the pinned $repo $tag library ($HV_NATIVES_PIN). Runs would load the shared $have." >&2
