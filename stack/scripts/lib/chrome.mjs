@@ -15,7 +15,13 @@ import { dirname, join, resolve } from 'node:path'
 import { stripTypeScriptTypes } from 'node:module'
 import { fileURLToPath } from 'node:url'
 
-export const STACK = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
+// Reached through symlinks from ~/stack/scripts, but lives deeper (nightly-env/stack/scripts).
+function stackRoot(dir) {
+    if (existsSync(join(dir, 'tmc-global'))) return dir
+    return dirname(dir) === dir ? null : stackRoot(dirname(dir))
+}
+const here = dirname(fileURLToPath(import.meta.url))
+export const STACK = stackRoot(here) ?? resolve(here, '../..')
 const repoDir = (env, dir) => resolve(process.env[`LAYOUT_SYNC_${env}`] || join(STACK, dir))
 export const CITY = repoDir('CITY', 'website-city')
 export const PROCESSING = repoDir('PROCESSING', 'website-processing')
