@@ -9,10 +9,17 @@ set -u
 prof=${1:-claude}; [ $# -gt 0 ] && shift
 case $prof in claude) envf=.env.claude;; default) envf=;; games) envf=.env.dev-games;; *) echo "bad profile"; exit 2;; esac
 src=${SMOKE_SRC:-/home/core/wt/city-devdb}; H=ph-tmc-dev
-rsync -az --rsync-path="sudo -n -u core rsync" --exclude=/node_modules --exclude='/.next*' --exclude=/.git --exclude=/tests/.artifacts --exclude=/tests/.report --exclude='/.env*' \
+# --delete prunes files retired from the source (stale ones broke next build). The destination is a literal, and a source
+# that is not a website-city checkout is refused, so an empty or wrong SMOKE_SRC cannot empty it. Excluded paths are never
+# deleted; "P" keeps what only PH holds (and generated files when the source has none).
+[ -f "$src/package.json" ] && [ -d "$src/src/app" ] || { echo "ph-smoke: $src is not a website-city checkout (no package.json + src/app); not syncing" >&2; exit 2; }
+keep=(--filter='P /next-env.d.ts' --filter='P /data/' --filter='P /secrets/npmrc' --filter='P /tests/.smoke/')
+for d in prisma/generated public/seedmedia; do [ -d "$src/$d" ] || keep+=(--filter="P /$d/"); done
+rsync -az --delete "${keep[@]}" --rsync-path="sudo -n -u core rsync" --exclude=/node_modules --exclude='/.next*' --exclude=/.git --exclude=/tests/.artifacts --exclude=/tests/.report --exclude='/.env*' \
   "$src/" "$H:/home/core/smoke/city-devdb/" 2>&1 | grep -v 'Permission denied\|some files' 
 exec ssh $H "sudo -n -u core bash -s" <<EOF
-cd ~/smoke/city-devdb
+cd ~/smoke/city-devdb || exit 1
+rm -rf .next/types .next-*/types  # stale route type stubs (excluded from the sync above)
 set -a; . ./.env; [ -n "$envf" ] && . ./$envf; set +a
 export DATABASE_URL=\${DATABASE_URL//127.0.0.1/$DEVDB_HOST} REDIS_URL=redis://$DEVDB_HOST:6379
 # ClickHouse moved to PH (website-city deploy container) 2026-11-27; its password lives in the deploy .env.
