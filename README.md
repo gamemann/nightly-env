@@ -40,7 +40,7 @@ Queueing and offload. `heavy` is installed as root; the rest link into `~gamedev
 | `fleet-watchdog.sh` | Cron job: kills hung headless Godot jobs, keeps the heavy lane moving, writes a health file | cron, every 3 min |
 | `addon-fresh` | Stale-addon guard: reports addon checkouts behind origin/main after a parse failure | `addon-fresh [game-dir]` |
 | `phbuild` | Runs a heavy web command (tsc, lint, vitest, build) on the build VM | `phbuild <worktree> <cmd...>` |
-| `ph-smoke` | Route smoke sweep of the site in production mode on the build VM | `ph-smoke [claude\|default\|games]` |
+| `ph-smoke` | Route smoke sweep of the site in production mode on the build VM | `SMOKE_SRC=<current checkout> ph-smoke [claude\|default\|games]` |
 
 The `bin/*.bak-*` files are dated copies kept for rollback. Details: [docs/gamedev-CLAUDE.md](docs/gamedev-CLAUDE.md).
 

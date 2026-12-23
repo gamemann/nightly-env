@@ -38,4 +38,9 @@ for bad in "$root/empty" "$root/missing" /; do
   run "$bad"; rc=$?
   ck "source $bad refused, no rsync" '[ $rc = 2 ] && [ ! -e "$root/rsyncs" ] && [ -f "$d/src/app/page.tsx" ]'
 done
+# Unset or empty SMOKE_SRC: no default checkout, nothing synced.
+for how in "-u SMOKE_SRC" "SMOKE_SRC="; do
+  env $how PATH="$root/bin:$PATH" NIGHTLY_ENV_FILE=/nonexistent DEVDB_HOST=db bash "$here/bin/ph-smoke" claude >"$root/out" 2>&1; rc=$?
+  ck "env $how refused, no rsync" '[ $rc != 0 ] && grep -q "set SMOKE_SRC to a current checkout" "$root/out" && [ ! -e "$root/rsyncs" ] && [ -f "$d/src/app/page.tsx" ]'
+done
 exit $fail

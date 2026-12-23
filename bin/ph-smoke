@@ -1,14 +1,14 @@
 #!/bin/bash
 # ph-smoke: website-city route smoke sweep entirely on PH, production mode (next build + next start on PH, Chromium on PH).
-#   ph-smoke [claude|default|games] [playwright args...]     claude -> DB tmc_claude, default -> tmc_dev, games -> dev_games
+#   SMOKE_SRC=<current checkout> ph-smoke [claude|default|games] [playwright args...]     claude -> DB tmc_claude, default -> tmc_dev, games -> dev_games
 # DB/Redis are the dev02 ones at $DEVDB_HOST (from ~/.config/nightly-env/env) (dev only); ClickHouse is PH's website-city container. Checkout: ~core/smoke/city-devdb
-# (rsync'd by this script from the given SMOKE_SRC, default ~core/wt/city-devdb). Run as christian.
+# (rsync'd by this script with --delete from SMOKE_SRC: required, no default, as an old one deletes newer files). Run as christian.
 set -u
 [ -r "${NIGHTLY_ENV_FILE:-$HOME/.config/nightly-env/env}" ] && . "${NIGHTLY_ENV_FILE:-$HOME/.config/nightly-env/env}"
 : "${DEVDB_HOST:?set DEVDB_HOST in ~/.config/nightly-env/env}"
 prof=${1:-claude}; [ $# -gt 0 ] && shift
 case $prof in claude) envf=.env.claude;; default) envf=;; games) envf=.env.dev-games;; *) echo "bad profile"; exit 2;; esac
-src=${SMOKE_SRC:-/home/core/wt/city-devdb}; H=ph-tmc-dev
+src=${SMOKE_SRC:?set SMOKE_SRC to a current checkout}; H=ph-tmc-dev
 # --delete prunes files retired from the source (stale ones broke next build). The destination is a literal, and a source
 # that is not a website-city checkout is refused, so an empty or wrong SMOKE_SRC cannot empty it. Excluded paths are never
 # deleted; "P" keeps what only PH holds (and generated files when the source has none).
